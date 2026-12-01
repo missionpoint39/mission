@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ミッションポイント</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: ログイン後は残高カード、ミッション、特典、履歴の縦並び。先生画面は承認待ちとタグのリンク。NFCタグのアーク模様だけを装飾にする */
+:root {
+  --bg: #F2F5FA;
+  --surface: #FFFFFF;
+  --ink: #14213D;
+  --muted: #5B6780;
+  --line: #DDE3EE;
+  --accent: #2850F0;
+  --accent-ink: #FFFFFF;
+  --soft: #E8EEFF;
+  --gold: #B97A00;
+  --gold-soft: #FFF1CC;
+  --good: #1E7F52;
+  --good-soft: #DFF4E8;
+  --bad: #B3261E;
+  --bad-soft: #FBE4E2;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+  --font-num: "Space Grotesk", "Zen Kaku Gothic New", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1424; --surface: #161E33; --ink: #E8EDF8; --muted: #98A3BD; --line: #26304A;
+    --accent: #7C97FF; --accent-ink: #0E1424; --soft: #1E2A4D;
+    --gold: #FFC83D; --gold-soft: #3A2F10; --good: #4CC38A; --good-soft: #14352A;
+    --bad: #FF8A80; --bad-soft: #3D1A18;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1424; --surface: #161E33; --ink: #E8EDF8; --muted: #98A3BD; --line: #26304A;
+  --accent: #7C97FF; --accent-ink: #0E1424; --soft: #1E2A4D;
+  --gold: #FFC83D; --gold-soft: #3A2F10; --good: #4CC38A; --good-soft: #14352A;
+  --bad: #FF8A80; --bad-soft: #3D1A18;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.7;
+  padding-block: max(20px, env(safe-area-inset-top, 0px)) calc(56px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 20px; font-weight: 900; text-wrap: balance; }
+[hidden] { display: none !important; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+.brand { font-weight: 900; font-size: 16px; letter-spacing: .02em; }
+.brand small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+.top-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.nick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.nick input { width: 150px; max-width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 10px; font-size: 16px; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg button { border: 0; background: transparent; padding: 5px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+.notice { background: var(--gold-soft); color: var(--ink); border-radius: 12px; padding: 10px 14px; font-size: 13px; }
+
+.hero {
+  position: relative; overflow: hidden; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 20px; padding: 28px 24px 24px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 32px;
+}
+.hero svg.arcs { position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; color: var(--accent); opacity: .16; pointer-events: none; }
+.hero > * { position: relative; }
+.label { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+.bal { font-family: var(--font-num); font-weight: 700; font-size: clamp(56px, 12vw, 84px); line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.bal small { font-size: 20px; font-weight: 500; margin-left: 6px; color: var(--muted); }
+.sub { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.level { align-self: end; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.level-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.level-name b { font-size: 22px; font-weight: 900; }
+.level-name span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 10px; background: var(--soft); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .5s ease; }
+.steps { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--muted); }
+.steps .on { color: var(--ink); font-weight: 700; }
+
+.btn { border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn.ghost:hover { background: var(--soft); filter: none; }
+.btn.danger { background: transparent; color: var(--bad); border: 1px solid var(--line); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; filter: none; }
+
+.sec-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.sec-head p { font-size: 13px; color: var(--muted); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.m { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.m .pt { font-family: var(--font-num); font-weight: 700; font-size: 20px; width: 64px; text-align: center; font-variant-numeric: tabular-nums; background: var(--soft); border-radius: 10px; padding: 6px 0; line-height: 1.2; }
+.m .pt small { display: block; font-family: var(--font-body); font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
+.m h3 { font-size: 15px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.chip { font-size: 11px; font-weight: 700; padding: 0 8px; border-radius: 6px; background: var(--soft); color: var(--accent); white-space: nowrap; }
+.chip.wait { background: var(--gold-soft); color: var(--gold); }
+.chip.ok { background: var(--good-soft); color: var(--good); }
+.chip.no { background: var(--bad-soft); color: var(--bad); }
+.m.done { background: transparent; }
+.m.done .pt { background: var(--good-soft); color: var(--good); }
+.m.done h3 { color: var(--muted); }
+.state { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.state.ok { color: var(--good); }
+.state.wait { color: var(--gold); }
+.m .btn { padding: 8px 14px; font-size: 13px; white-space: nowrap; }
+
+/* 順位表 */
+.board { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.lb { display: grid; grid-template-columns: 34px minmax(0, 1.2fr) minmax(0, 1fr) 64px; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); }
+.lb:first-child { border-top: 0; }
+.lb .rk { font-family: var(--font-num); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+.lb.top1 .rk { color: var(--gold); }
+.lb .nm { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.lb .nm em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--soft); border-radius: 6px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+.lb .nm em.me { color: var(--accent-ink); background: var(--accent); }
+.lb .pts { font-family: var(--font-num); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.lb.me { background: var(--soft); }
+.lb.sample { color: var(--muted); }
+.lb .bar { height: 8px; }
+
+.rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.r { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.r h3 { font-size: 15px; font-weight: 700; }
+.r p { font-size: 12px; color: var(--muted); }
+.r .foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cost { font-family: var(--font-num); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.cost small { font-family: var(--font-body); font-size: 11px; color: var(--muted); margin-left: 2px; }
+.r .btn { padding: 7px 12px; font-size: 13px; }
+.need { font-size: 12px; color: var(--muted); }
+
+.hist { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.h { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--line); }
+.h:first-child { border-top: 0; }
+.h time { font-family: var(--font-num); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.h .t { min-width: 0; overflow-wrap: anywhere; }
+.h .d { font-family: var(--font-num); font-weight: 700; font-variant-numeric: tabular-nums; }
+.h .d.plus { color: var(--good); }
+.h .d.minus { color: var(--muted); }
+.empty { color: var(--muted); padding: 18px; text-align: center; font-size: 13px; }
+.hist .empty, .board .empty { border: 0; }
+.empty.box { border: 1px dashed var(--line); border-radius: 14px; }
+
+/* 先生画面 */
+.pend { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.pend h3 { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.pend .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.pend .btn { padding: 7px 14px; font-size: 13px; }
+.warn { font-size: 12px; color: var(--bad); font-weight: 700; }
+.codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.code { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+.code b { font-weight: 700; overflow-wrap: anywhere; }
+.code tt { font-family: var(--font-num); font-weight: 700; font-size: 18px; letter-spacing: .12em; }
+.code .btn { padding: 4px 10px; font-size: 12px; }
+
+/* 不正防止のしくみ */
+.rules { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 16px; }
+.rule { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.rule:first-child { border-top: 0; }
+.rule b { font-weight: 700; }
+.rule span { color: var(--muted); }
+
+footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+footer p { flex: 1 1 260px; }
+
+/* NFCタッチ画面 */
+.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(8, 14, 30, .62); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.sheet { width: 100%; max-width: 380px; background: var(--surface); border-radius: 22px; padding: 26px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; border: 1px solid var(--line); }
+.sheet h3 { font-size: 18px; font-weight: 900; text-wrap: balance; }
+.sheet p { font-size: 13px; color: var(--muted); }
+.sheet .field { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 12px; font-weight: 700; color: var(--muted); }
+.sheet .field input { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 12px; font-family: var(--font-num); font-size: 22px; font-weight: 700; letter-spacing: .3em; text-align: center; text-transform: uppercase; }
+.tagzone { position: relative; width: 130px; height: 130px; display: grid; place-items: center; }
+.tagzone .core { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--font-num); font-weight: 700; font-size: 13px; z-index: 1; transition: background .3s; }
+.tagzone .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); opacity: .25; }
+.tagzone .ring.r2 { inset: 20px; }
+.sheet.scan .ring { animation: pulse 0.9s ease-out infinite; }
+.sheet.scan .ring.r2 { animation-delay: .25s; }
+.sheet.ok .core { background: var(--good); color: #fff; }
+@keyframes pulse { from { transform: scale(.55); opacity: .7; } to { transform: scale(1.08); opacity: 0; } }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 700; max-width: calc(100% - 32px); }
+
+@media (max-width: 640px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding: 22px 18px 18px; }
+  .m { grid-template-columns: auto minmax(0, 1fr); }
+  .m .act { grid-column: 1 / -1; }
+  .m .act .btn { width: 100%; }
+  .m .act .state { justify-content: flex-end; width: 100%; }
+  .lb { grid-template-columns: 28px minmax(0, 1fr) 56px; }
+  .lb .bar { display: none; }
+  .h { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; }
+  .pend { grid-template-columns: minmax(0, 1fr); }
+  .rule { grid-template-columns: minmax(0, 1fr); }
+  .btn { min-height: 44px; }
+  .seg button { min-height: 40px; }
+  .code .btn { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar i { transition: none; }
+  .sheet.scan .ring { animation: none; opacity: .5; }
+}
+/* ログイン */
+.login { width: 100%; max-width: 420px; margin: 6vh auto 0; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 28px 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+.login h1 { font-size: 22px; font-weight: 900; }
+.login p { font-size: 13px; color: var(--muted); }
+.login .btn { min-height: 48px; font-size: 15px; }
+#loginMsg { color: var(--bad); font-weight: 700; min-height: 1.7em; }
+#loginTag { color: var(--ink); background: var(--soft); border-radius: 10px; padding: 8px 12px; }
+.linkrow { display: flex; gap: 6px; grid-column: 1 / -1; }
+.linkrow input { flex: 1; min-width: 0; font-size: 12px; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; }
+.linkrow .btn { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">ミッションポイント<small>学校ミッション制度 / 課題研究「未来の学校」</small></div>
+    <div class="top-r" id="userBox" hidden>
+      <div class="seg" id="roleBar" role="group" aria-label="画面の切り替え" hidden>
+        <button type="button" data-view="student" aria-pressed="true">生徒画面</button>
+        <button type="button" data-view="teacher" aria-pressed="false">先生画面</button>
+      </div>
+      <label class="nick">名前
+        <input id="nickIn" type="text" maxlength="20" placeholder="先生に表示される名前" autocomplete="off">
+      </label>
+      <button class="btn ghost" type="button" id="logout">ログアウト</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="login" id="login">
+    <h1>ログイン</h1>
+    <p>Googleアカウントでログインします。ログインしたアカウントが、あなたのポイントの持ち主になります。</p>
+    <p id="loginTag" hidden></p>
+    <button class="btn" type="button" id="loginBtn">Googleでログイン</button>
+    <p id="loginMsg" role="alert"></p>
+  </section>
+
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:28px">
+    <section class="hero" id="secHero" aria-label="現在のポイント">
+      <svg class="arcs" viewBox="0 0 260 260" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" aria-hidden="true">
+        <path d="M40 130a90 90 0 0 1 90-90"/><path d="M70 130a60 60 0 0 1 60-60"/><path d="M100 130a30 30 0 0 1 30-30"/>
+        <path d="M20 130a110 110 0 0 1 110-110" opacity=".5"/>
+      </svg>
+      <div>
+        <div class="label">使えるポイント</div>
+        <div class="bal"><span id="bal">0</span><small>pt</small></div>
+        <p class="sub" id="balSub"></p>
+      </div>
+      <div class="level">
+        <div class="level-name"><b id="lvName"></b><span id="lvNote"></span></div>
+        <div class="bar" role="progressbar" aria-label="次のランクまで" aria-valuemin="0" aria-valuemax="100" id="lvBar"><i id="lvFill"></i></div>
+        <div class="steps" id="lvSteps"></div>
+      </div>
+    </section>
+
+    <section id="secTeacher" hidden aria-labelledby="th">
+      <div class="sec-head"><h2 id="th">承認待ち</h2>
+        <button class="btn" type="button" id="bulk">承認できるものを一括承認</button></div>
+      <div class="list" id="pending"></div>
+      <div class="sec-head" style="margin-top:28px"><h2>タグの合言葉とリンク</h2><p>先生だけに見えます。リンクをNFCタグに書き込みます。漏れたら更新すると、古いタグでは申請できなくなります。</p></div>
+      <div class="codes" id="codes"></div>
+    </section>
+
+    <section id="secMissions" aria-labelledby="mh">
+      <div class="sec-head"><h2 id="mh">ミッション</h2><p>毎週くり返し挑戦できます。達成して専用タグにスマホをかざすと申請され、先生の承認でポイントが入ります。</p></div>
+      <ul class="list" id="missions"></ul>
+    </section>
+
+    <section id="secRewards" aria-labelledby="rh">
+      <div class="sec-head"><h2 id="rh">特典と交換</h2><p>ポイントがたまったら、いつでも交換を申請できます。先生の承認で交換されます。</p></div>
+      <div class="rewards" id="rewards"></div>
+    </section>
+
+    <section id="secHist" aria-labelledby="hh">
+      <div class="sec-head"><h2 id="hh">自分のポイント履歴</h2></div>
+      <div class="hist" id="hist"></div>
+    </section>
+
+    <section id="secRules" aria-labelledby="ph">
+      <div class="sec-head"><h2 id="ph">ポイント不正防止のしくみ</h2></div>
+      <div class="rules">
+        <div class="rule"><b>申請しか書けない</b><span>生徒が保存できるのは「このミッションをやりました」という申請だけです。ポイントの数字は、どこにも保存されません。承認された申請の件数から、毎回計算します。</span></div>
+        <div class="rule"><b>専用タグの合言葉</b><span>申請には、現地のNFCタグに書かれた合言葉が必要です。合言葉の正解は、先生のアカウントにしか見えません。サーバーが照合して、違うものは保存を断ります。</span></div>
+        <div class="rule"><b>1週間に1回</b><span>同じミッションは、1人につき1週間（月曜はじまり）に1回だけ申請できます。今週以外の分は申請できません。</span></div>
+        <div class="rule"><b>先生の承認</b><span>承認できるのは、先生のアカウントだけです。誰がいつ承認したかも記録に残ります。</span></div>
+        <div class="rule"><b>1日の上限</b><span>先生の画面は、1人につき1日120ptを超える承認を止めます。</span></div>
+        <div class="rule"><b>合言葉の更新</b><span>合言葉が友達に漏れても、先生が更新すると、古い合言葉では申請できません。</span></div>
+      </div>
+    </section>
+
+    <footer><p>ミッションの内容と点数、特典は、学校生活の課題をもとにした仮の設定です。</p></footer>
+  </div>
+</div>
+
+<div class="scrim" id="touch" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+    <div class="label" id="tTag"></div>
+    <h3 id="tTitle"></h3>
+    <div class="tagzone"><div class="ring"></div><div class="ring r2"></div><div class="core" id="tCore">NFC</div></div>
+    <p id="tMsg"></p>
+    <label class="field" id="tField">タグが読めないとき: 合言葉（4文字）
+      <input id="tCode" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="••••">
+    </label>
+    <div style="display:flex;gap:8px;width:100%">
+      <button class="btn ghost" type="button" id="tCancel" style="flex:1">やめる</button>
+      <button class="btn" type="button" id="tGo" style="flex:2">申請する</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, updateDoc, getDocs, onSnapshot, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCg5yyB_ZO5jE-zS2Hvwlfa_01wWbEp7Ws",
+  authDomain: "mission-points-fb305.firebaseapp.com",
+  projectId: "mission-points-fb305",
+  storageBucket: "mission-points-fb305.firebasestorage.app",
+  messagingSenderId: "817463559479",
+  appId: "1:817463559479:web:7e54cbad61a56b3e2ec6b2"
+};
+/* 学校のメールだけに限りたいときは、ここにドメイン(例: example.ed.jp)を入れます。空ならどのGoogleアカウントでも入れます */
+const ALLOWED_DOMAIN = '';
+
+const MISSIONS = [
+  { id: 'm1', title: '前回のテストから10点以上点数を上げる', cat: '学習', pt: 15, tag: '職員室前 掲示板' },
+  { id: 'm2', title: '1週間の課題をすべて期限内に提出する', cat: '学習', pt: 15, tag: '提出ボックス' },
+  { id: 'm3', title: '先生への質問と自分からの発言を、毎日1回ずつ行う', cat: '学習', pt: 20, tag: '職員室前 質問コーナー' },
+  { id: 'm4', title: '1週間、授業中の私語をしない', cat: '学習', pt: 10, tag: '各教室 前方' },
+  { id: 'm5', title: '提出物を、全体の回収より先に提出する', cat: '学習', pt: 15, tag: '提出ボックス' },
+  { id: 'm6', title: '1週間、無遅刻・無欠席で過ごす', cat: '生活', pt: 20, tag: '教室 入口' },
+  { id: 'm7', title: '1週間、掃除を忘れず丁寧に行う（先生が評価）', cat: '生活', pt: 15, tag: '清掃用具室' },
+  { id: 'm8', title: '1週間、予鈴の3分前までに着席する', cat: '生活', pt: 10, tag: '教室 入口' }
+];
+const REWARDS = [
+  { id: 'r1', title: '好きな曲をリクエスト', note: '昼の校内放送で1曲・放送委員が再生', cost: 50 },
+  { id: 'r2', title: 'ちょっとした文房具', note: 'ペン・消しゴムなどから1つ', cost: 100 },
+  { id: 'r3', title: '達成者専用お菓子BOX', note: '購買で商品を買うと、BOXから1つもらえる', cost: 150 },
+  { id: 'r4', title: '席替えの優先権', note: '次回の席替えで希望の席を優先', cost: 150 },
+  { id: 'r5', title: '購買の好きな商品を100円引き', note: '食べ物・飲み物のどれでも・1回分', cost: 200 }
+];
+const LEVELS = [
+  { n: 'ブロンズ', min: 0 }, { n: 'シルバー', min: 100 },
+  { n: 'ゴールド', min: 300 }, { n: 'プラチナ', min: 600 }
+];
+const CAP = 120;
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const M = {}, R = {};
+MISSIONS.forEach((m) => { M[m.id] = m; });
+REWARDS.forEach((r) => { R[r.id] = r; });
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+auth.languageCode = 'ja';
+const db = getFirestore(app);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const p2 = (n) => (n < 10 ? '0' + n : '' + n);
+
+/* 時刻は日本時間で扱う。週は月曜0時はじまり */
+const H = 3600000, DAY = 24 * H, WEEK = 7 * DAY;
+const mondayOf = (ms) => Math.floor((ms + 9 * H - 4 * DAY) / WEEK) * WEEK + 4 * DAY - 9 * H;
+const jst = (ms) => new Date(ms + 9 * H);
+const dayKey = (ms) => { const d = jst(ms); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const fmt = (ms) => { const d = jst(ms); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+const weekLabel = (ms) => { const d = jst(ms); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + 'の週'; };
+const tms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : 0);
+
+let user = null, isTeacher = false, view = 'student';
+let myClaims = [], allClaims = [], tags = {};
+let loaded = false, noticeMsg = '';
+let unsubs = [], touching = null, pendingReward = null, pendingTimer = null, toastTimer = null, tagSeeded = false;
+let busy = false;
+
+/* ひとり分の集計。同じミッション・同じ週は1回だけ数える */
+function calc(list) {
+  const seen = {};
+  let earned = 0, spent = 0, wait = 0;
+  list.forEach((c) => {
+    if (c.kind === 'mission' && M[c.base]) {
+      if (c.status === 'ok') {
+        const k = c.base + '@' + tms(c.weekStart);
+        if (!seen[k]) { seen[k] = 1; earned += M[c.base].pt; }
+      }
+    } else if (c.kind === 'reward' && R[c.base]) {
+      if (c.status === 'ok') spent += R[c.base].cost;
+      else if (c.status === 'wait') wait += R[c.base].cost;
+    }
+  });
+  return { earned, spent, wait, bal: earned - spent };
+}
+
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 3000);
+}
+
+/* ---------- 生徒画面 ---------- */
+function renderHero() {
+  const t = calc(myClaims), e = t.earned;
+  let li = 0;
+  LEVELS.forEach((l, i) => { if (e >= l.min) li = i; });
+  const cur = LEVELS[li], next = LEVELS[li + 1];
+  $('bal').textContent = loaded ? t.bal : '…';
+  $('balSub').textContent = loaded ? '累計 ' + e + 'pt' : '読み込み中です';
+  $('lvName').textContent = cur.n + 'ランク';
+  let pct = 100;
+  if (next) {
+    pct = Math.round((e - cur.min) / (next.min - cur.min) * 100);
+    $('lvNote').textContent = '次の' + next.n + 'まであと ' + (next.min - e) + 'pt';
+  } else { $('lvNote').textContent = '最高ランクです'; }
+  $('lvFill').style.width = pct + '%';
+  $('lvBar').setAttribute('aria-valuenow', pct);
+  $('lvSteps').innerHTML = LEVELS.map((l, k) => '<span class="' + (k <= li ? 'on' : '') + '">' + l.n + ' ' + l.min + '</span>').join('');
+}
+
+function thisWeekStatus(base) {
+  const mon = mondayOf(Date.now());
+  const rank = { ok: 3, wait: 2, no: 1 };
+  let best = 'none';
+  myClaims.forEach((c) => {
+    if (c.kind === 'mission' && c.base === base && tms(c.weekStart) === mon && (rank[c.status] || 0) > (rank[best] || 0)) best = c.status;
+  });
+  return best;
+}
+
+function renderMissions() {
+  $('missions').innerHTML = MISSIONS.map((m) => {
+    const s = thisWeekStatus(m.id);
+    let act;
+    if (s === 'ok') act = '<span class="state ok">✓ 今週は達成</span>';
+    else if (s === 'wait') act = '<span class="state wait">承認待ち</span>';
+    else act = '<button class="btn" type="button" data-touch="' + m.id + '">' + (s === 'no' ? '再挑戦する' : 'タッチする') + '</button>';
+    return '<li class="m' + (s === 'ok' ? ' done' : '') + '">' +
+      '<div class="pt">+' + m.pt + '<small>PT</small></div>' +
+      '<div><h3>' + m.title + '</h3><div class="meta"><span class="chip">' + m.cat + '</span>' +
+      (s === 'no' ? '<span class="chip no">却下されました</span>' : '') +
+      '<span>タグの場所: ' + m.tag + '</span></div></div>' +
+      '<div class="act">' + act + '</div></li>';
+  }).join('');
+}
+
+function renderRewards() {
+  const t = calc(myClaims), b = t.bal - t.wait, waits = {};
+  myClaims.forEach((c) => { if (c.kind === 'reward' && c.status === 'wait') waits[c.base] = (waits[c.base] || 0) + 1; });
+  $('rewards').innerHTML = REWARDS.map((r) => {
+    let foot;
+    if (b < r.cost) foot = '<span class="need">あと ' + (r.cost - b) + 'pt</span>';
+    else {
+      const pend = pendingReward === r.id;
+      foot = '<button class="btn' + (pend ? '' : ' ghost') + '" type="button" data-redeem="' + r.id + '">' + (pend ? '本当に申請する' : '交換を申請') + '</button>';
+    }
+    return '<div class="r"><h3>' + r.title + '</h3><p>' + r.note + (waits[r.id] ? '（承認待ち ' + waits[r.id] + '件）' : '') + '</p>' +
+      '<div class="foot"><div class="cost">' + r.cost + '<small>pt</small></div>' + foot + '</div></div>';
+  }).join('');
+}
+
+function renderHist() {
+  const rows = [];
+  const seen = {};
+  myClaims.forEach((c) => {
+    if (c.status !== 'ok') return;
+    const at = tms(c.decidedAt) || tms(c.createdAt);
+    if (c.kind === 'mission' && M[c.base]) {
+      const k = c.base + '@' + tms(c.weekStart);
+      if (seen[k]) return; seen[k] = 1;
+      rows.push({ at, label: 'ミッション達成: ' + M[c.base].title, d: M[c.base].pt });
+    } else if (c.kind === 'reward' && R[c.base]) rows.push({ at, label: '特典と交換: ' + R[c.base].title, d: -R[c.base].cost });
+  });
+  rows.sort((a, b) => b.at - a.at);
+  $('hist').innerHTML = rows.length ? rows.map((x) =>
+    '<div class="h"><time>' + fmt(x.at) + '</time><span class="t">' + x.label + '</span>' +
+    '<span class="d ' + (x.d > 0 ? 'plus' : 'minus') + '">' + (x.d > 0 ? '+' : '') + x.d + '</span></div>').join('')
+    : '<div class="empty">承認されたポイントがここに並びます。</div>';
+}
+
+/* ---------- 先生画面 ---------- */
+function usedToday(list) {
+  const today = dayKey(Date.now()), seen = {};
+  let s = 0;
+  list.forEach((c) => {
+    if (c.kind !== 'mission' || c.status !== 'ok' || !M[c.base] || dayKey(tms(c.decidedAt)) !== today) return;
+    const k = c.base + '@' + tms(c.weekStart);
+    if (!seen[k]) { seen[k] = 1; s += M[c.base].pt; }
+  });
+  return s;
+}
+function blocker(c, approvedNow) {
+  const list = allClaims.filter((x) => x.uid === c.uid).map((x) => (approvedNow[x.id] ? Object.assign({}, x, { status: 'ok', decidedAt: { toMillis: () => Date.now() } }) : x));
+  if (c.kind === 'mission') {
+    const w = tms(c.weekStart);
+    if (list.some((x) => x.id !== c.id && x.kind === 'mission' && x.base === c.base && x.status === 'ok' && tms(x.weekStart) === w)) return 'この週は、すでに承認済みです';
+    if (usedToday(list) + M[c.base].pt > CAP) return '1日の上限' + CAP + 'ptを超えます';
+  } else if (calc(list).bal < R[c.base].cost) return 'ポイントが足りません';
+  return '';
+}
+function pendingList() {
+  return allClaims.filter((c) => c.status === 'wait' && (M[c.base] || R[c.base])).sort((a, b) => tms(a.createdAt) - tms(b.createdAt));
+}
+const baseUrl = () => location.origin + location.pathname;
+
+function renderTeacher() {
+  const list = pendingList();
+  $('bulk').disabled = !list.length || busy;
+  $('pending').innerHTML = list.length ? list.map((c) => {
+    const item = M[c.base] || R[c.base], why = blocker(c, {});
+    return '<div class="pend"><div><h3>' + esc(c.nick || '名前なし') + '：' + item.title + '</h3>' +
+      '<div class="meta"><span class="chip">' + (c.kind === 'mission' ? 'ミッション +' + item.pt : '特典 -' + item.cost) + '</span>' +
+      (c.kind === 'mission' ? '<span class="chip ok">タグ確認済み</span><span>' + weekLabel(tms(c.weekStart)) + '</span>' : '') +
+      '<span>' + esc(c.email) + '</span><span>申請 ' + fmt(tms(c.createdAt)) + '</span></div>' +
+      (why ? '<div class="warn">' + why + '</div>' : '') + '</div>' +
+      '<div class="acts"><button class="btn" type="button" data-approve="' + esc(c.id) + '"' + (why || busy ? ' disabled' : '') + '>承認</button>' +
+      '<button class="btn danger" type="button" data-reject="' + esc(c.id) + '"' + (busy ? ' disabled' : '') + '>却下</button></div></div>';
+  }).join('') : '<div class="empty box">承認待ちの申請はありません。</div>';
+  $('codes').innerHTML = MISSIONS.map((m) => {
+    const t = tags[m.id];
+    const url = t ? baseUrl() + '?m=' + m.id + '&k=' + t.code : '';
+    return '<div class="code"><b>' + m.title + '</b><tt>' + (t ? esc(t.code) : '----') + '</tt>' +
+      '<button class="btn ghost" type="button" data-rotate="' + m.id + '"' + (t ? '' : ' disabled') + '>更新</button>' +
+      (t ? '<div class="linkrow"><input readonly value="' + esc(url) + '" aria-label="タグに書き込むリンク" data-sel><button class="btn ghost" type="button" data-copy="' + esc(url) + '">コピー</button></div>' : '') +
+      '</div>';
+  }).join('');
+}
+
+/* ---------- 全体の描画 ---------- */
+function render() {
+  const signed = !!user;
+  $('login').hidden = signed;
+  $('app').hidden = !signed;
+  $('userBox').hidden = !signed;
+  $('notice').hidden = !noticeMsg;
+  $('notice').textContent = noticeMsg;
+  if (!signed) return;
+  $('roleBar').hidden = !isTeacher;
+  const t = isTeacher && view === 'teacher';
+  $('secTeacher').hidden = !t;
+  ['secHero', 'secMissions', 'secRewards', 'secHist', 'secRules'].forEach((id) => { $(id).hidden = t; });
+  document.querySelectorAll('#roleBar button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false'));
+  if (t) renderTeacher();
+  else { renderHero(); renderMissions(); renderRewards(); renderHist(); }
+}
+
+/* ---------- 申請 ---------- */
+const snapDocs = (snap) => snap.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: 'estimate' })));
+const nickNow = () => ($('nickIn').value.trim() || (user && user.displayName) || '名前なし').slice(0, 20);
+
+async function submitMission(base, code) {
+  const mon = mondayOf(Date.now());
+  const id = user.uid + '__' + base + '__' + (mon / 1000);
+  const st = thisWeekStatus(base);
+  if (st === 'ok' || st === 'wait') return { ok: false, msg: '今週は、すでに申請しています。' };
+  try {
+    await setDoc(doc(db, 'claims', id), {
+      uid: user.uid, email: user.email, nick: nickNow(), kind: 'mission', base,
+      weekStart: Timestamp.fromMillis(mon), code, status: 'wait', createdAt: serverTimestamp()
+    });
+    return { ok: true };
+  } catch (e) {
+    if (e && e.code === 'permission-denied') return { ok: false, msg: '合言葉が違うか、今週はすでに申請しています。' };
+    return { ok: false, msg: '送信できませんでした。通信を確認してください。' };
+  }
+}
+async function submitReward(base) {
+  const id = user.uid + '__' + base + '__' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  try {
+    await setDoc(doc(db, 'claims', id), {
+      uid: user.uid, email: user.email, nick: nickNow(), kind: 'reward', base, status: 'wait', createdAt: serverTimestamp()
+    });
+    return true;
+  } catch (e) { return false; }
+}
+
+function openTouch(base, code, auto) {
+  const m = M[base];
+  if (!m) return;
+  touching = m;
+  $('sheet').className = 'sheet';
+  $('tTag').textContent = 'タグの場所: ' + m.tag;
+  $('tTitle').textContent = m.title;
+  $('tCore').textContent = 'NFC';
+  $('tCode').value = code || '';
+  $('tField').hidden = !!auto;
+  $('tMsg').textContent = auto ? '読み取ったタグで申請しています…' : 'この場所のNFCタグに、スマホをかざすと、自動で申請されます。タグが読めないときは、下に合言葉を入力してください。';
+  $('tGo').hidden = !!auto; $('tGo').disabled = false;
+  $('tCancel').textContent = auto ? '閉じる' : 'やめる';
+  $('touch').hidden = false;
+  if (auto) doSubmit(); else $('tCode').focus();
+}
+function closeTouch() { $('touch').hidden = true; touching = null; }
+async function doSubmit() {
+  if (!touching) return;
+  const m = touching, code = $('tCode').value.trim().toUpperCase();
+  if (code.length !== 4) { $('tMsg').textContent = '合言葉は4文字です。'; return; }
+  const sh = $('sheet');
+  sh.className = 'sheet scan'; $('tGo').disabled = true; $('tMsg').textContent = '送信しています…';
+  const r = await submitMission(m.id, code);
+  if (!touching) return;
+  if (r.ok) {
+    sh.className = 'sheet ok'; $('tCore').textContent = '✓';
+    $('tField').hidden = true; $('tGo').hidden = true;
+    $('tMsg').textContent = '申請しました。先生が承認すると、' + m.pt + 'ptが加算されます。';
+    $('tCancel').textContent = '閉じる';
+  } else {
+    sh.className = 'sheet'; $('tCore').textContent = '!';
+    $('tMsg').textContent = r.msg; $('tGo').disabled = false; $('tGo').hidden = false;
+    $('tCancel').textContent = '閉じる';
+  }
+}
+
+/* ---------- 先生の操作 ---------- */
+async function decide(c, ok) {
+  await updateDoc(doc(db, 'claims', c.id), { status: ok ? 'ok' : 'no', decidedBy: user.email, decidedAt: serverTimestamp() });
+}
+async function bulkApprove() {
+  if (busy) return;
+  busy = true; render();
+  const approvedNow = {};
+  let n = 0;
+  try {
+    for (const c of pendingList()) {
+      if (blocker(c, approvedNow)) continue;
+      await decide(c, true);
+      approvedNow[c.id] = true; n++;
+    }
+    toast(n ? n + '件を承認しました' : '承認できる申請がありませんでした');
+  } catch (e) { toast('保存できませんでした。ログインと通信を確認してください。'); }
+  busy = false; render();
+}
+const randCode = () => {
+  const a = new Uint32Array(4); crypto.getRandomValues(a);
+  let s = ''; for (let i = 0; i < 4; i++) s += ALPHA.charAt(a[i] % ALPHA.length);
+  return s;
+};
+function writeTag(base) { return setDoc(doc(db, 'tags', base), { code: randCode(), updatedAt: serverTimestamp() }); }
+
+/* ---------- クリック ---------- */
+document.addEventListener('click', async (ev) => {
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.dataset.touch) openTouch(t.dataset.touch, '', false);
+  else if (t.dataset.view) { view = t.dataset.view; render(); }
+  else if (t.dataset.redeem) {
+    const id = t.dataset.redeem;
+    if (pendingReward === id) {
+      clearTimeout(pendingTimer); pendingReward = null; render();
+      const ok = await submitReward(id);
+      toast(ok ? '「' + R[id].title + '」を申請しました' : '送信できませんでした。通信を確認してください。');
+    } else {
+      pendingReward = id; render();
+      clearTimeout(pendingTimer);
+      pendingTimer = setTimeout(() => { pendingReward = null; render(); }, 3500);
+    }
+  } else if (t.dataset.approve || t.dataset.reject) {
+    const ok = !!t.dataset.approve, c = allClaims.find((x) => x.id === (t.dataset.approve || t.dataset.reject));
+    if (!c || busy) return;
+    if (ok && blocker(c, {})) return;
+    try { await decide(c, ok); toast(ok ? '承認しました' : '却下しました'); }
+    catch (e) { toast('保存できませんでした。ログインと通信を確認してください。'); }
+  } else if (t.dataset.rotate) {
+    try { await writeTag(t.dataset.rotate); toast('合言葉を更新しました。タグを書き直してください'); }
+    catch (e) { toast('保存できませんでした。'); }
+  } else if (t.dataset.copy) {
+    try { await navigator.clipboard.writeText(t.dataset.copy); toast('リンクをコピーしました'); }
+    catch (e) { const inp = t.parentElement.querySelector('input'); if (inp) { inp.focus(); inp.select(); } toast('リンクを選択しました。コピーしてください'); }
+  }
+});
+document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input[data-sel]')) e.target.select(); });
+$('bulk').addEventListener('click', bulkApprove);
+$('tGo').addEventListener('click', doSubmit);
+$('tCancel').addEventListener('click', closeTouch);
+$('tCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSubmit(); });
+$('touch').addEventListener('click', (e) => { if (e.target === $('touch')) closeTouch(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('touch').hidden) closeTouch(); });
+$('nickIn').addEventListener('change', () => { try { localStorage.setItem('mp-nick', $('nickIn').value.trim().slice(0, 20)); } catch (e) {} });
+$('logout').addEventListener('click', () => { signOut(auth); });
+
+/* ---------- ログイン ---------- */
+const params = new URLSearchParams(location.search);
+let deep = null;
+if (M[params.get('m')] && /^[A-Za-z0-9]{4}$/.test(params.get('k') || '')) deep = { m: params.get('m'), k: params.get('k').toUpperCase() };
+
+function showLoginMsg(t) { $('loginMsg').textContent = t || ''; }
+$('loginBtn').addEventListener('click', async () => {
+  showLoginMsg('');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) {
+    const c = e && e.code;
+    if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+    if (c === 'auth/unauthorized-domain') showLoginMsg('このサイトのアドレスが、Firebaseで許可されていません。管理する人に伝えてください。');
+    else if (c === 'auth/popup-blocked') showLoginMsg('ポップアップがブロックされました。許可して、もう一度押してください。');
+    else showLoginMsg('ログインできませんでした。もう一度試してください。');
+  }
+});
+if (deep) {
+  $('loginTag').hidden = false;
+  $('loginTag').textContent = 'タグから開きました。ログインすると、「' + M[deep.m].title + '」を申請します。';
+}
+
+function stopListening() { unsubs.forEach((f) => { try { f(); } catch (e) {} }); unsubs = []; }
+
+async function startSession(u) {
+  user = u; loaded = false; isTeacher = false; view = 'student'; myClaims = []; allClaims = []; tags = {}; noticeMsg = ''; tagSeeded = false;
+  let saved = '';
+  try { saved = localStorage.getItem('mp-nick') || ''; } catch (e) {}
+  $('nickIn').value = saved || (u.displayName || '').slice(0, 20);
+  render();
+  unsubs.push(onSnapshot(query(collection(db, 'claims'), where('uid', '==', u.uid)), (snap) => {
+    myClaims = snapDocs(snap); loaded = true; noticeMsg = ''; render();
+  }, () => { noticeMsg = 'データを読み込めませんでした。通信とログインを確認してください。'; render(); }));
+  try { await getDocs(collection(db, 'tags')); isTeacher = true; } catch (e) { isTeacher = false; }
+  if (user !== u) return;
+  if (isTeacher) {
+    unsubs.push(onSnapshot(collection(db, 'claims'), (snap) => { allClaims = snapDocs(snap); render(); }, () => {}));
+    unsubs.push(onSnapshot(collection(db, 'tags'), (snap) => {
+      tags = {}; snap.docs.forEach((d) => { tags[d.id] = d.data(); });
+      if (!snap.empty) tagSeeded = true;
+      else if (!tagSeeded) { tagSeeded = true; Promise.all(MISSIONS.map((m) => writeTag(m.id))).catch(() => {}); }
+      render();
+    }, () => {}));
+  }
+  render();
+  if (deep) {
+    const d = deep; deep = null;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    $('loginTag').hidden = true;
+    openTouch(d.m, d.k, true);
+  }
+}
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u) { stopListening(); user = null; isTeacher = false; noticeMsg = ''; render(); return; }
+  if (ALLOWED_DOMAIN && !(u.email || '').toLowerCase().endsWith('@' + ALLOWED_DOMAIN.toLowerCase())) {
+    showLoginMsg('このサイトは、' + ALLOWED_DOMAIN + ' のアカウントだけが使えます。');
+    await signOut(auth); return;
+  }
+  stopListening();
+  startSession(u);
+});
+render();
+</script>
+</body>
+</html>
